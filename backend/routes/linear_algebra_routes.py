@@ -12,6 +12,8 @@ from backend.numerical_methods.linear_algebra.direct.cholesky import solve_chole
 from backend.api_formatters.linear_algebra import format_cholesky_result
 from backend.numerical_methods.linear_algebra.inverse.gauss_jordan_inverse import gauss_jordan_inverse
 from backend.api_formatters.linear_algebra import format_inverse_gauss_jordan_result
+from backend.numerical_methods.linear_algebra.inverse.gauss_inverse import gauss_inverse
+from backend.api_formatters.linear_algebra import format_gauss_inverse_result
 from backend.numerical_methods.linear_algebra.inverse.lu_inverse import lu_inverse
 from backend.api_formatters.linear_algebra import format_lu_inverse_result
 from backend.numerical_methods.linear_algebra.inverse.cholesky_inverse import cholesky_inverse
@@ -236,6 +238,30 @@ def inverse_gauss_jordan_route():
     except Exception as e:
         return jsonify({"error": f"Đã xảy ra lỗi không mong muốn: {str(e)}"}), 500
 
+@linear_algebra_bp.route('/inverse/gauss', methods=['POST'])
+def inverse_gauss_route():
+    """Tính ma trận nghịch đảo bằng khử Gauss và thế ngược."""
+    try:
+        data = request.json or {}
+        matrix_a_str = data.get('matrix_a')
+
+        try:
+            zero_tolerance = float(data.get('zero_tolerance', '1e-15'))
+        except (ValueError, TypeError):
+            zero_tolerance = 1e-15
+
+        if not matrix_a_str:
+            return jsonify({"error": "Vui lòng nhập ma trận A."}), 400
+
+        A = parse_matrix_from_string(matrix_a_str)
+        result = gauss_inverse(A, tol=zero_tolerance)
+        return jsonify(format_gauss_inverse_result(result)), 200
+
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": f"Đã xảy ra lỗi không mong muốn: {str(e)}"}), 500
+
 @linear_algebra_bp.route('/inverse/lu', methods=['POST'])
 def inverse_lu_route():
     """
@@ -423,9 +449,9 @@ def inverse_newton_route():
         A = parse_matrix_from_string(data.get('matrix_a'))
         tol = float(data.get('tolerance', 1e-5))
         max_iter = int(data.get('max_iter', 100))
-        x0_method = data.get('x0_method', 'method1') # Giữ nguyên 'method1' làm mặc định
+        norm_type = data.get('norm_type', 'infinity')
 
-        result = newton_inverse(A, tol=tol, max_iter=max_iter, x0_method=x0_method)
+        result = newton_inverse(A, tol=tol, max_iter=max_iter, norm_type=norm_type)
         formatted_result = format_inverse_newton_result(result)
         return jsonify(formatted_result), 200
 

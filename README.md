@@ -14,7 +14,7 @@
     * Phương pháp trực tiếp: Khử Gauss, Gauss-Jordan, Phân rã LU, Phân rã Cholesky.
     * Phương pháp lặp: Jacobi, Gauss-Seidel, Lặp đơn (X = BX + d).
 * **Tính ma trận nghịch đảo:**
-    * Phương pháp trực tiếp: Gauss-Jordan, Phân rã LU, Phân rã Cholesky, Viền quanh.
+    * Phương pháp trực tiếp: Khử Gauss, Gauss-Jordan, Phân rã LU, Phân rã Cholesky, Viền quanh.
     * Phương pháp lặp: Jacobi, Gauss-Seidel, Lặp tựa Newton.
 * **Phân tích giá trị riêng (Eigenvalue/Eigenvector):**
     * Phương pháp Danilevsky.

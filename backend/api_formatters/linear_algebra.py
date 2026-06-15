@@ -140,6 +140,46 @@ def format_inverse_gauss_jordan_result(result):
     formatted['steps'] = steps_formatted
     return formatted
 
+def format_gauss_inverse_result(result):
+    """Định dạng các bước khử xuôi và thế ngược khi tính A^-1."""
+    num_vars = result['num_vars']
+    steps = []
+
+    for index, step_data in enumerate(result['steps'], start=1):
+        if step_data['type'] == 'pivot':
+            message = (
+                f"<b>Bước {index}:</b> Hoán vị hàng {step_data['to_row'] + 1} "
+                f"và hàng {step_data['from_row'] + 1}."
+            )
+        else:
+            message = (
+                f"<b>Bước {index}:</b> Dùng hàng {step_data['pivot_row'] + 1} "
+                f"để khử các phần tử bên dưới pivot ở cột {step_data['pivot_col'] + 1}."
+            )
+        steps.append({
+            "message": message,
+            "matrix": step_data['matrix'].tolist(),
+            "num_vars": num_vars,
+        })
+
+    offset = len(steps)
+    for index, step_data in enumerate(result['backward_steps'], start=1):
+        steps.append({
+            "message": (
+                f"<b>Bước {offset + index}:</b> Thế ngược để tìm hàng "
+                f"{step_data['row'] + 1} của ma trận X."
+            ),
+            "matrix": step_data['solution_so_far'].tolist(),
+        })
+
+    return {
+        "method": "Ma trận nghịch đảo (Khử Gauss)",
+        "status": "success",
+        "message": f"Tính ma trận nghịch đảo thành công cho ma trận {num_vars}x{num_vars}.",
+        "inverse": result['inverse'].tolist(),
+        "steps": steps,
+    }
+
 def format_lu_inverse_result(result):
     """
     Định dạng kết quả tính ma trận nghịch đảo bằng phân rã LU (phiên bản đã sửa lỗi).
@@ -381,30 +421,45 @@ def format_inverse_jacobi_result(result):
     }
 
 def format_inverse_newton_result(result):
-    if result.get('status') != 'success':
-        return {"error": result.get('error', 'Lỗi không xác định')}
-
     table = []
     for row in result['iterations_data']:
         table.append({
             "k": row['k'],
             "x_k": row['x_k'].tolist(),
-            "error": row['diff_norm'], 
-            "estimated_error": row['estimated_error']
+            "g_k": row['g_k'].tolist(),
+            "p_power": row['p_power'],
+            "estimated_error": row['estimated_error'],
+            "absolute_error": row['absolute_error'],
+            "residual_norm": row['residual_norm']
         })
 
+    converged = result['status'] == 'success'
+    norm_symbol = "∞" if result['norm_used'] == "infinity" else "1"
     return {
         "method": "Lặp tựa Newton - Nghịch Đảo",
-        "status": "success",
-        "message": f"Hội tụ sau {result['iterations']} lần lặp.",
+        "status": result['status'],
+        "message": (
+            f"Hội tụ sau {result['iterations']} lần lặp."
+            if converged
+            else f"Chưa đạt sai số yêu cầu sau {result['iterations']} lần lặp."
+        ),
         "inverse": result['inverse'].tolist(),
         "check_matrix": result['check_matrix'].tolist(),
+        "absolute_error": result['absolute_error'],
+        "error_bound": result['error_bound'],
         "convergence_info": {
-            "norm_used": "Sử dụng chuẩn 2", # Newton luôn dùng chuẩn 2
+            "norm_used": f"Sử dụng chuẩn {norm_symbol}",
+            "norm_type": result['norm_used'],
             "contraction_coefficient": result['contraction_coefficient'],
-            "x0_label": result['x0_label']
+            "contraction_components": result['contraction_components'].tolist(),
+            "contraction_component_type": result['contraction_component_type'],
+            "x0_label": result['x0_label'],
+            "norm_X0": result['norm_X0'],
+            "tolerance": result['tolerance'],
+            "tolerance_threshold": result['tolerance_threshold']
         },
         "initial_matrix": result['initial_matrix'].tolist(),
+        "initial_residual": result['initial_residual'].tolist(),
         "steps": [{"table": table}]
     }
 
@@ -483,47 +538,68 @@ def format_danilevsky_result(result, A):
             return np.real(c)
         return {'real': np.real(c), 'imag': np.imag(c)}
 
-    # Hàm nội bộ để định dạng và chuẩn hóa vector
-    def format_vector_for_json(v):
-        max_abs_idx = np.argmax(np.abs(v))
-        if np.abs(v[max_abs_idx, 0]) > 1e-9:
-            v = v / v[max_abs_idx, 0]
+    def format_matrix(matrix):
+        return [[format_complex(c) for c in row] for row in matrix.tolist()]
+
+    def format_vector(v):
         return [[format_complex(c)] for c in v.flatten()]
 
-    # Định dạng các bước biến đổi
-    for step in result['steps']:
-        step['matrix'] = [[format_complex(c) for c in row] for row in step['matrix'].tolist()]
-        if 'M' in step:
-            step['M'] = [[format_complex(c) for c in row] for row in step['M'].tolist()]
-        if 'M_inv' in step:
-            step['M_inv'] = [[format_complex(c) for c in row] for row in step['M_inv'].tolist()]
+    steps = []
+    for raw_step in result['steps']:
+        step = {
+            'type': raw_step['type'],
+            'desc': raw_step['desc'],
+            'k': raw_step['k'],
+            'matrix': format_matrix(raw_step['matrix']),
+            'P': format_matrix(raw_step['P']),
+        }
+        if 'pivot' in raw_step:
+            step['pivot'] = format_complex(raw_step['pivot'])
+        if 'swap_indices' in raw_step:
+            step['swap_indices'] = raw_step['swap_indices']
+        for matrix_name in ('C', 'M', 'M_inv'):
+            if matrix_name in raw_step:
+                step[matrix_name] = format_matrix(raw_step[matrix_name])
+        steps.append(step)
     
     # Tính toán kiểm tra và tạo cấu trúc dữ liệu mới
     eigen_pairs = []
     raw_eigenvalues = result['eigenvalues']
     raw_eigenvectors = result['eigenvectors']
 
+    raw_frobenius_vectors = result['frobenius_eigenvectors']
+
     for i in range(len(raw_eigenvalues)):
         lambda_val = raw_eigenvalues[i]
-        v = raw_eigenvectors[i]
+        y = raw_frobenius_vectors[i]
+        v = raw_eigenvectors[i].copy()
 
-        # Thực hiện phép kiểm tra
+        max_abs_idx = np.argmax(np.abs(v))
+        if np.abs(v[max_abs_idx, 0]) > 1e-9:
+            v /= v[max_abs_idx, 0]
+
         Av = A.astype(complex) @ v
         lambda_v = lambda_val * v
 
         eigen_pairs.append({
             'lambda': format_complex(lambda_val),
-            'v': format_vector_for_json(v),
-            'Av_check': format_vector_for_json(Av),
-            'lambda_v_check': format_vector_for_json(lambda_v)
+            'y': format_vector(y),
+            'v': format_vector(v),
+            'Av_check': format_vector(Av),
+            'lambda_v_check': format_vector(lambda_v),
+            'residual_norm': np.linalg.norm(Av - lambda_v, ord=np.inf),
         })
 
     return {
         "method": "Danilevsky",
         "status": "success",
+        "message": "Đã đưa A về dạng Frobenius bằng các phép biến đổi đồng dạng.",
         "char_poly": [format_complex(c) for c in result['char_poly']],
-        "eigen_pairs": eigen_pairs, # Dữ liệu được cấu trúc lại
-        "steps": result['steps']
+        "frobenius_matrix": format_matrix(result['frobenius_matrix']),
+        "transition_matrix": format_matrix(result['transition_matrix']),
+        "similarity_residual": result['similarity_residual'],
+        "eigen_pairs": eigen_pairs,
+        "steps": steps,
     }
 
 def format_power_method_result(result, A):

@@ -23,6 +23,7 @@ async function handleInverseIterativeCalculation(method) {
     const tolerance = document.getElementById('inv-iter-tolerance').value;
     const maxIter = document.getElementById('inv-iter-max-iter').value;
     const x0Method = document.getElementById('inv-iter-x0-select').value;
+    const normType = document.getElementById('inv-iter-norm-select').value;
 
     if (!matrixA.trim()) {
         showError('Vui lòng nhập ma trận A.');
@@ -31,7 +32,7 @@ async function handleInverseIterativeCalculation(method) {
 
     showLoading();
     try {
-        const data = await calculateInverseIterative(method, matrixA, tolerance, maxIter, x0Method);
+        const data = await calculateInverseIterative(method, matrixA, tolerance, maxIter, x0Method, normType);
         renderInverseIterativeSolution(document.getElementById('results-area'), data);
     } catch (error) {
         showError(error.message);

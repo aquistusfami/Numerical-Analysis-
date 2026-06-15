@@ -325,11 +325,12 @@ export function renderInverseIterativeSolution(container, data) {
     if (errorMessageDiv) errorMessageDiv.classList.add('hidden');
 
     let html = `<h2 class="result-heading">Kết quả - ${data.method}</h2>`;
-    html += `<p class="text-center font-semibold text-lg mb-6 text-green-600">${data.message}</p>`;
+    const statusClass = data.status === 'success' ? 'text-green-600' : 'text-amber-600';
+    html += `<p class="text-center font-semibold text-lg mb-6 ${statusClass}">${data.message}</p>`;
 
     // Hiển thị thông tin hội tụ
     if (data.convergence_info) {
-        const { dominance_type, norm_used, contraction_coefficient, coeff_q, coeff_s, x0_label } = data.convergence_info;
+        const { dominance_type, norm_used, contraction_coefficient, contraction_components, contraction_component_type, coeff_q, coeff_s, x0_label, norm_X0, tolerance, tolerance_threshold } = data.convergence_info;
         html += `<div class="mb-4 p-3 bg-gray-50 rounded-lg text-center text-sm">`;
         if (dominance_type) {
             html += `<p>${dominance_type}.</p>`;
@@ -339,8 +340,18 @@ export function renderInverseIterativeSolution(container, data) {
         }
         
         // Kiểm tra và hiển thị hệ số co tương ứng
-        if (contraction_coefficient !== undefined) {
-             html += `<p>Hệ số co q = <strong>${contraction_coefficient.toFixed(6)}</strong>.</p>`;
+        if (contraction_coefficient !== undefined && !data.method.includes("Newton")) {
+            html += `<p>Hệ số co q = <strong>${contraction_coefficient.toFixed(6)}</strong>.</p>`;
+        }
+        if (data.method.includes("Newton") && contraction_components?.length) {
+            const componentValues = contraction_components
+                .map(value => Number(value).toFixed(6))
+                .join(', ');
+            const componentDescription = contraction_component_type === 'row_sums'
+                ? 'tổng trị tuyệt đối các hàng của $G_0$'
+                : 'tổng trị tuyệt đối các cột của $G_0$';
+            html += `<p>$q = \\|G_0\\| = \\max\\{${componentValues}\\} = $<strong>${Number(contraction_coefficient).toFixed(6)}</strong>.</p>`;
+            html += `<p class="text-xs text-gray-500">Các phần tử trong tập là ${componentDescription}.</p>`;
         }
         if (coeff_q !== undefined && coeff_s !== undefined) {
              html += `<p>Hệ số: q = <strong>${coeff_q.toFixed(6)}</strong>, s = <strong>${coeff_s.toFixed(6)}</strong>.</p>`;
@@ -348,6 +359,13 @@ export function renderInverseIterativeSolution(container, data) {
         
         if (x0_label) {
             html += `<p>Ma trận ban đầu: ${x0_label}</p>`;
+        }
+        if (data.method.includes("Newton") && norm_X0 !== undefined) {
+            html += `<p>$\\|X_0\\|$ = <strong>${Number(norm_X0).toExponential(6)}</strong>.</p>`;
+        }
+        if (data.method.includes("Newton") && tolerance_threshold !== undefined) {
+            html += `<p>Điều kiện dừng: $q^{2^k} \\le TOL$ = <strong>${tolerance_threshold.toExponential(4)}</strong> (ε = ${Number(tolerance).toExponential(4)}).</p>`;
+            html += `<p>Sai số tuyệt đối cuối: <strong>${Number(data.absolute_error).toExponential(4)}</strong>; chặn tiên nghiệm: <strong>${Number(data.error_bound).toExponential(4)}</strong>.</p>`;
         }
         html += `</div>`;
     }
@@ -358,6 +376,14 @@ export function renderInverseIterativeSolution(container, data) {
             <div class="my-6">
                 <h3 class="text-lg font-semibold text-gray-700 mb-2">Ma trận lặp ban đầu (X₀):</h3>
                 <div class="matrix-display">${formatMatrix(data.initial_matrix, 'X₀')}</div>
+            </div>`;
+    }
+
+    if (data.method.includes("Newton") && data.initial_residual) {
+        html += `
+            <div class="my-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Ma trận sai số ban đầu (G₀ = I - AX₀):</h3>
+                <div class="matrix-display">${formatMatrix(data.initial_residual, 'G₀')}</div>
             </div>`;
     }
 
@@ -376,14 +402,13 @@ export function renderInverseIterativeSolution(container, data) {
     // Bảng quá trình lặp
     if (data.steps && data.steps[0].table) {
         const table = data.steps[0].table;
+        const isNewton = data.method.includes("Newton");
         let normSymbol, diffNormFormula, errorColName;
         
         const q_val = data.convergence_info?.coeff_q ?? data.convergence_info?.contraction_coefficient;
 
-        if (data.method.includes("Newton")) {
-            normSymbol = '2';
-            diffNormFormula = `\\|X_k - X_{k-1}\\|_{${normSymbol}}`;
-            errorColName = q_val < 1 ? `$\\frac{q}{1-q}${diffNormFormula}$` : `$${diffNormFormula}$ (q \\ge 1)`;
+        if (isNewton) {
+            normSymbol = data.convergence_info?.norm_type === "infinity" ? '\\infty' : '1';
         } else { // Jacobi hoặc Gauss-Seidel
             normSymbol = data.convergence_info?.norm_used === "infinity" ? '\\infty' : '1';
             diffNormFormula = `\\|X_k - X_{k-1}\\|_{${normSymbol}}`;
@@ -397,13 +422,24 @@ export function renderInverseIterativeSolution(container, data) {
         }
 
         html += `<h3 class="text-lg font-semibold text-gray-700 mt-6 mb-4">Bảng quá trình lặp:</h3>`;
-        html += `<div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-700">
-            <thead class="text-xs text-gray-800 bg-gray-100"><tr>
+        html += `<div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-700">`;
+        if (isNewton) {
+            html += `<thead class="text-xs text-gray-800 bg-gray-100"><tr>
+                <th scope="col" class="px-6 py-3">$k$</th>
+                <th scope="col" class="px-6 py-3">$X_k$</th>
+                <th scope="col" class="px-6 py-3">$q^{2^k}$</th>
+                <th scope="col" class="px-6 py-3">Chặn tiên nghiệm</th>
+                <th scope="col" class="px-6 py-3">$\\|A^{-1}-X_k\\|_{${normSymbol}}$</th>
+                <th scope="col" class="px-6 py-3">$\\|I-AX_k\\|_{${normSymbol}}$</th>
+            </tr></thead><tbody>`;
+        } else {
+            html += `<thead class="text-xs text-gray-800 bg-gray-100"><tr>
                 <th scope="col" class="px-6 py-3">$k$</th>
                 <th scope="col" class="px-6 py-3">$X_k$</th>
                 <th scope="col" class="px-6 py-3">$${diffNormFormula}$</th>
                 <th scope="col" class="px-6 py-3">${errorColName}</th>
             </tr></thead><tbody>`;
+        }
 
         const maxRowsToShow = 10;
         const totalRows = table.length;
@@ -413,16 +449,27 @@ export function renderInverseIterativeSolution(container, data) {
             const estimated_error_val = (row.estimated_error !== undefined && row.estimated_error !== null) ? row.estimated_error.toExponential(4) : 'N/A';
 
             const rowClass = (totalRows > maxRowsToShow && index >= maxRowsToShow / 2 && index < totalRows - maxRowsToShow / 2) ? 'iteration-row-hidden' : '';
-            html += `<tr class="bg-white border-b ${rowClass}">
-                <td class="px-6 py-4 font-medium">${row.k}</td>
-                <td class="px-6 py-4">${formatMatrix(row.x_k)}</td>
-                <td class="px-6 py-4 font-mono">${error_val}</td>
-                <td class="px-6 py-4 font-mono">${estimated_error_val}</td>
-            </tr>`;
+            if (isNewton) {
+                html += `<tr class="bg-white border-b ${rowClass}">
+                    <td class="px-6 py-4 font-medium">${row.k}</td>
+                    <td class="px-6 py-4">${formatMatrix(row.x_k)}</td>
+                    <td class="px-6 py-4 font-mono">${Number(row.p_power).toExponential(4)}</td>
+                    <td class="px-6 py-4 font-mono">${estimated_error_val}</td>
+                    <td class="px-6 py-4 font-mono">${Number(row.absolute_error).toExponential(4)}</td>
+                    <td class="px-6 py-4 font-mono">${Number(row.residual_norm).toExponential(4)}</td>
+                </tr>`;
+            } else {
+                html += `<tr class="bg-white border-b ${rowClass}">
+                    <td class="px-6 py-4 font-medium">${row.k}</td>
+                    <td class="px-6 py-4">${formatMatrix(row.x_k)}</td>
+                    <td class="px-6 py-4 font-mono">${error_val}</td>
+                    <td class="px-6 py-4 font-mono">${estimated_error_val}</td>
+                </tr>`;
+            }
         });
         
         if (totalRows > maxRowsToShow) {
-            html += `<tr class="toggle-row"><td colspan="4" class="text-center"><button class="toggle-table-btn" onclick="this.closest('table').querySelectorAll('.iteration-row-hidden').forEach(r => r.style.display = r.style.display === 'none' ? 'table-row' : 'none'); this.textContent = this.textContent.includes('Xem') ? 'Ẩn bớt' : 'Xem thêm ${totalRows - maxRowsToShow} hàng...';">Xem thêm ${totalRows - maxRowsToShow} hàng...</button></td></tr>`;
+            html += `<tr class="toggle-row"><td colspan="${isNewton ? 6 : 4}" class="text-center"><button class="toggle-table-btn" onclick="this.closest('table').querySelectorAll('.iteration-row-hidden').forEach(r => r.style.display = r.style.display === 'none' ? 'table-row' : 'none'); this.textContent = this.textContent.includes('Xem') ? 'Ẩn bớt' : 'Xem thêm ${totalRows - maxRowsToShow} hàng...';">Xem thêm ${totalRows - maxRowsToShow} hàng...</button></td></tr>`;
         }
 
         html += `</tbody></table></div>`;
@@ -519,11 +566,13 @@ export function renderEigenSolution(container, data) {
         const degree = data.char_poly.length - 1;
         data.char_poly.forEach((coeff, i) => {
             const power = degree - i;
-            if (Math.abs(coeff.real) < 1e-9 && Math.abs(coeff.imag) < 1e-9) return;
+            const realPart = typeof coeff === 'number' ? coeff : coeff.real;
+            const imagPart = typeof coeff === 'number' ? 0 : coeff.imag;
+            if (Math.abs(realPart) < 1e-9 && Math.abs(imagPart) < 1e-9) return;
 
             let coeffStr = formatComplexNumber(coeff, 2);
             if (i > 0) {
-                 polyHtml += (coeff.real >= 0 && !coeffStr.startsWith('-')) ? ' + ' : ' ';
+                 polyHtml += (realPart >= 0 && !coeffStr.startsWith('-')) ? ' + ' : ' ';
             }
             
             if (power > 1) {
@@ -537,12 +586,30 @@ export function renderEigenSolution(container, data) {
         html += `<div class="my-6 text-center"><h3 class="text-lg font-semibold text-gray-700 mb-2">Đa thức đặc trưng:</h3><p class="text-lg font-mono">${polyHtml}</p></div>`;
     }
 
+    if (data.method === "Danilevsky" && data.frobenius_matrix && data.transition_matrix) {
+        html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Ma trận Frobenius F</h3>
+                <div class="matrix-display">${formatMatrix(data.frobenius_matrix, 'F')}</div>
+            </div>
+            <div>
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">Ma trận chuyển P</h3>
+                <div class="matrix-display">${formatMatrix(data.transition_matrix, 'P')}</div>
+            </div>
+        </div>
+        <p class="text-center text-sm mb-6">Kiểm tra $\\|AP-PF\\|_\\infty$ = <strong>${Number(data.similarity_residual).toExponential(4)}</strong>.</p>`;
+    }
+
     // --- 2. Hiển thị các cặp Giá trị riêng và Vector riêng ---
     html += `<h3 class="text-xl font-semibold text-gray-800 my-6 text-center">Các cặp Giá trị riêng (λ) và Vector riêng (v)</h3>`;
     data.eigen_pairs.forEach((pair, index) => {
         html += `<div class="mb-8 p-4 bg-gray-50 rounded-lg shadow-sm border">
             <h4 class="text-lg font-semibold text-blue-700 mb-4">Cặp ${index + 1}: λ = ${formatComplexNumber(pair.lambda)}</h4>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
+                ${pair.y ? `<div>
+                    <h5 class="text-md font-semibold text-gray-700 mb-2 text-center">Vector riêng của F (y)</h5>
+                    <div class="matrix-display">${formatMatrix(pair.y, 'y')}</div>
+                </div>` : ''}
                 <div>
                     <h5 class="text-md font-semibold text-gray-700 mb-2 text-center">Vector riêng (v)</h5>
                     <div class="matrix-display">${formatMatrix(pair.v, 'v')}</div>
@@ -554,6 +621,7 @@ export function renderEigenSolution(container, data) {
                         <span class="font-bold text-2xl">≈</span>
                         <div class="matrix-display">${formatMatrix(pair.lambda_v_check, 'λ*v')}</div>
                      </div>
+                     ${pair.residual_norm !== undefined ? `<p class="text-center text-sm mt-2">Sai số dư: ${Number(pair.residual_norm).toExponential(4)}</p>` : ''}
                 </div>
             </div>
         </div>`;
@@ -567,7 +635,14 @@ export function renderEigenSolution(container, data) {
             data.steps.forEach(step => {
                 html += `<details class="mb-4"><summary class="cursor-pointer text-md font-medium text-gray-800 hover:text-blue-600">${step.desc}</summary>
                     <div class="mt-2 p-3 bg-blue-50 rounded-lg">
+                        ${step.pivot !== undefined ? `<p class="text-center mb-2">Pivot = <strong>${formatComplexNumber(step.pivot, 6)}</strong></p>` : ''}
+                        ${step.C ? `<h5 class="font-semibold text-center">Ma trận hoán vị C</h5><div class="matrix-display">${formatMatrix(step.C, 'C')}</div>` : ''}
+                        ${step.M ? `<h5 class="font-semibold text-center">Ma trận M</h5><div class="matrix-display">${formatMatrix(step.M, 'M')}</div>` : ''}
+                        ${step.M_inv ? `<h5 class="font-semibold text-center">Ma trận M⁻¹</h5><div class="matrix-display">${formatMatrix(step.M_inv, 'M⁻¹')}</div>` : ''}
+                        <h5 class="font-semibold text-center">Ma trận sau bước biến đổi</h5>
                         <div class="matrix-display">${formatMatrix(step.matrix)}</div>
+                        <h5 class="font-semibold text-center">Ma trận chuyển tích lũy P</h5>
+                        <div class="matrix-display">${formatMatrix(step.P, 'P')}</div>
                     </div>
                 </details>`;
             });

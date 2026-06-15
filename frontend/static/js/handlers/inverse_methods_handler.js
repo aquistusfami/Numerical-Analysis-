@@ -7,6 +7,10 @@ import { renderInverse, showLoading, hideLoading, showError } from '../ui.js';
  * Hàm này tìm các nút bấm trong DOM và gắn sự kiện 'click' cho chúng.
  */
 export function setupInverseMethodsHandlers() {
+    const calculateGaussInverseBtn = document.getElementById('calculate-inv-gauss-btn');
+    if (calculateGaussInverseBtn) {
+        calculateGaussInverseBtn.addEventListener('click', handleGaussInverseCalculation);
+    }
     // Gắn sự kiện cho nút tính ma trận nghịch đảo Gauss-Jordan
     const calculateGaussJordanInverseBtn = document.getElementById('calculate-inv-gj-btn');
     if (calculateGaussJordanInverseBtn) {
@@ -23,6 +27,27 @@ export function setupInverseMethodsHandlers() {
     const calculateBorderingInverseBtn = document.getElementById('calculate-inv-bordering-btn');
     if (calculateBorderingInverseBtn) {
         calculateBorderingInverseBtn.addEventListener('click', handleBorderingInverseCalculation);
+    }
+}
+
+async function handleGaussInverseCalculation() {
+    const matrixA = document.getElementById('matrix-a-input-inv-direct').value;
+    const zeroTolerance = document.getElementById('setting-zero-tolerance').value;
+    const resultsArea = document.getElementById('results-area');
+
+    if (!matrixA.trim()) {
+        showError('Vui lòng nhập ma trận A.');
+        return;
+    }
+
+    showLoading();
+    try {
+        const data = await calculateInverse('gauss', matrixA, zeroTolerance);
+        renderInverse(resultsArea, data);
+    } catch (error) {
+        showError(error.message || 'Đã xảy ra lỗi khi tính ma trận nghịch đảo.');
+    } finally {
+        hideLoading();
     }
 }
 

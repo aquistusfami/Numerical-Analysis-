@@ -111,7 +111,7 @@ export async function solveSimpleIterationSystem(matrixB, matrixD, x0, tolerance
     return response.json();
 }
 
-export async function calculateInverseIterative(method, matrixA, tolerance, maxIter, x0Method) {
+export async function calculateInverseIterative(method, matrixA, tolerance, maxIter, x0Method, normType) {
     const response = await fetch(`${API_BASE_URL}/linear-algebra/inverse/${method}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -119,7 +119,8 @@ export async function calculateInverseIterative(method, matrixA, tolerance, maxI
             matrix_a: matrixA,
             tolerance: tolerance,
             max_iter: maxIter,
-            x0_method: x0Method
+            x0_method: x0Method,
+            norm_type: normType
         }),
     });
 

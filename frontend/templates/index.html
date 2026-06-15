@@ -71,7 +71,7 @@
             </ul>
         </nav>
     </aside>
-    <div class="flex-1">
+    <div class="flex-1 min-w-0">
         <div class="container mx-auto p-4 md:p-8">
             <header class="flex justify-between items-center mb-8">
                 <h1 id="page-title" class="text-4xl font-bold text-gray-800">Máy tính Ma trận</h1>
@@ -90,7 +90,7 @@
                     </div>
                 </div>
             </header>
-            <main id="main-content" class="bg-white p-6 rounded-2xl shadow-lg">
+            <main id="main-content" class="min-w-0 bg-white p-6 rounded-2xl shadow-lg">
                 </main>
             <footer class="text-center mt-8 text-gray-500 text-sm"><p>&copy; 2025 - Xây dựng bởi ĐVN</p></footer>
         </div>
@@ -141,7 +141,8 @@ sidebarToggle.addEventListener('click', () => {
         <label for="matrix-a-input-inv-direct" class="block text-sm font-medium text-gray-700">Ma trận A</label>
         <textarea id="matrix-a-input-inv-direct" rows="6" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 font-mono" placeholder="1 3 -2&#10;3 4 -5&#10;-2 -5 3"></textarea>
     </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+        <button id="calculate-inv-gauss-btn" class="action-btn bg-purple-600 hover:bg-purple-700">Gauss</button>
         <button id="calculate-inv-gj-btn" class="action-btn bg-green-600 hover:bg-green-700">Gauss-Jordan</button>
         <button id="calculate-inv-lu-btn" class="action-btn bg-orange-500 hover:bg-orange-600">LU</button>
         <button id="calculate-inv-cholesky-btn" class="action-btn bg-red-500 hover:bg-red-600">Cholesky</button>
@@ -157,7 +158,7 @@ sidebarToggle.addEventListener('click', () => {
         <label for="matrix-a-input-inv-iter" class="block text-sm font-medium text-gray-700">Ma trận A (yêu cầu chéo trội hoặc có thể biến đổi)</label>
         <textarea id="matrix-a-input-inv-iter" rows="6" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 font-mono" placeholder="15 -3 8 6&#10;2 25 4 -9&#10;3 7 -30 25&#10;-4 2 3 -60"></textarea>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
         <div>
             <label for="inv-iter-tolerance" class="block text-sm font-medium text-gray-700">Sai số (ε)</label>
             <input id="inv-iter-tolerance" type="number" step="any" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2 font-mono" value="0.00001">
@@ -171,6 +172,13 @@ sidebarToggle.addEventListener('click', () => {
              <select id="inv-iter-x0-select" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2">
                 <option value="method1">X₀ = Aᵀ / ||A||₂²</option>
                 <option value="method2">X₀ = Aᵀ / (||A||₁·||A||∞)</option>
+            </select>
+        </div>
+        <div>
+            <label for="inv-iter-norm-select" class="block text-sm font-medium text-gray-700">Chuẩn cho tựa Newton</label>
+            <select id="inv-iter-norm-select" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2">
+                <option value="infinity">Chuẩn vô cùng</option>
+                <option value="1">Chuẩn 1</option>
             </select>
         </div>
     </div>

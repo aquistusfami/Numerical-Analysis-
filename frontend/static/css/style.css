@@ -66,17 +66,19 @@ body {
     border: 1px solid #e2e8f0; /* gray-200 */
     overflow-x: auto;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
+    max-width: 100%;
 }
 
 /* Container used to draw parentheses around the table */
 .matrix-container {
     position: relative;
     display: inline-block;
+    flex: 0 0 auto;
     padding-left: 1.2em;
     padding-right: 1.2em;
-    margin: 5px 0;
+    margin: 5px auto;
 }
 
 .matrix-container::before,
@@ -109,6 +111,7 @@ body {
     text-align: right;
     font-family: 'Courier New', Courier, monospace;
     font-size: 1.1rem;
+    white-space: nowrap;
 }
 
 .matrix-table td {
