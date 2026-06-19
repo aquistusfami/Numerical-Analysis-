@@ -257,7 +257,7 @@ sidebarToggle.addEventListener('click', () => {
                 <label for="power-x0-input" class="block text-sm font-medium text-gray-700">Vector khởi tạo X₀ (cách nhau bằng dấu cách hoặc xuống dòng)</label>
                 <textarea id="power-x0-input" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm font-mono p-2" placeholder="1 1 1"></textarea>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label for="power-single-tolerance" class="block text-sm font-medium text-gray-700">Sai số (ε)</label>
                     <input id="power-single-tolerance" type="number" step="any" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2 font-mono" value="0.00001">
@@ -265,6 +265,13 @@ sidebarToggle.addEventListener('click', () => {
                 <div>
                     <label for="power-single-max-iter" class="block text-sm font-medium text-gray-700">Số lần lặp tối đa</label>
                     <input id="power-single-max-iter" type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2 font-mono" value="100">
+                </div>
+                <div>
+                    <label for="power-single-norm-type" class="block text-sm font-medium text-gray-700">Loại chuẩn</label>
+                    <select id="power-single-norm-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2">
+                        <option value="2" selected>Chuẩn 2 (Thương số Rayleigh)</option>
+                        <option value="infinity">Chuẩn vô cùng (L_inf)</option>
+                    </select>
                 </div>
             </div>
             <div class="mb-6">
@@ -281,7 +288,7 @@ sidebarToggle.addEventListener('click', () => {
                 <label for="power-x0-input-deflation" class="block text-sm font-medium text-gray-700">Vector khởi tạo X₀ (cách nhau bằng dấu cách hoặc xuống dòng)</label>
                 <textarea id="power-x0-input-deflation" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm font-mono p-2" placeholder="1 1 1"></textarea>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                 <div>
                     <label for="power-deflation-num-eigen" class="block text-sm font-medium text-gray-700">Số GTR cần tìm</label>
                     <input id="power-deflation-num-eigen" type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2 font-mono" value="3" min="1">
@@ -293,6 +300,13 @@ sidebarToggle.addEventListener('click', () => {
                 <div>
                     <label for="power-deflation-max-iter" class="block text-sm font-medium text-gray-700">Số lần lặp tối đa</label>
                     <input id="power-deflation-max-iter" type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2 font-mono" value="100">
+                </div>
+                <div>
+                    <label for="power-deflation-norm-type" class="block text-sm font-medium text-gray-700">Loại chuẩn</label>
+                    <select id="power-deflation-norm-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm p-2">
+                        <option value="2" selected>Chuẩn 2 (Thương số Rayleigh)</option>
+                        <option value="infinity">Chuẩn vô cùng (L_inf)</option>
+                    </select>
                 </div>
             </div>
             <div class="mb-6">

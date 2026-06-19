@@ -1,9 +1,10 @@
 # backend/numerical_methods/linear_algebra/eigen/power_method.py
 import numpy as np
 
-def power_method_single(A, x0=None, tol=1e-9, max_iter=100):
+def power_method_single(A, x0=None, tol=1e-9, max_iter=100, norm_type="2"):
     """
     Tìm giá trị riêng trội và vector riêng tương ứng của ma trận A.
+    norm_type: "2" hoặc "infinity" (hoặc "inf")
     """
     n = A.shape[0]
     if A.shape[0] != A.shape[1]:
@@ -15,25 +16,48 @@ def power_method_single(A, x0=None, tol=1e-9, max_iter=100):
             x = np.ones((n, 1), dtype=float)
     else:
         x = np.ones((n, 1), dtype=float)
-    x = x / np.linalg.norm(x)
+
+    # Chuẩn hóa ban đầu x0
+    if norm_type in ["infinity", "inf"]:
+        max_abs_idx = np.argmax(np.abs(x))
+        scale = x[max_abs_idx, 0]
+        if abs(scale) > 1e-12:
+            x = x / scale
+    else:
+        x = x / np.linalg.norm(x)
 
     steps = []
     lambda_old = 0.0
 
     for i in range(max_iter):
         Ax = A @ x
-        norm_Ax = np.linalg.norm(Ax)
         
-        if norm_Ax < 1e-12: # Vector lặp tiến về không
-            return {
-                "status": "success_zero",
-                "eigenvalue": 0.0,
-                "eigenvector": x,
-                "steps": steps
-            }
+        if norm_type in ["infinity", "inf"]:
+            abs_Ax = np.abs(Ax)
+            p = np.argmax(abs_Ax)
+            lambda_new = float(Ax[p, 0])
             
-        x_new = Ax / norm_Ax
-        lambda_new = float(x_new.T @ A @ x_new)
+            if np.abs(lambda_new) < 1e-12:
+                return {
+                    "status": "success_zero",
+                    "eigenvalue": 0.0,
+                    "eigenvector": x,
+                    "steps": steps,
+                    "norm_type": norm_type
+                }
+            x_new = Ax / lambda_new
+        else:
+            norm_Ax = np.linalg.norm(Ax)
+            if norm_Ax < 1e-12:
+                return {
+                    "status": "success_zero",
+                    "eigenvalue": 0.0,
+                    "eigenvector": x,
+                    "steps": steps,
+                    "norm_type": norm_type
+                }
+            x_new = Ax / norm_Ax
+            lambda_new = float(np.squeeze(x_new.T @ A @ x_new))
 
         steps.append({
             'k': i + 1,
@@ -48,7 +72,8 @@ def power_method_single(A, x0=None, tol=1e-9, max_iter=100):
                 "eigenvalue": lambda_new,
                 "eigenvector": x_new,
                 "steps": steps,
-                "iterations": i + 1
+                "iterations": i + 1,
+                "norm_type": norm_type
             }
             
         lambda_old = lambda_new
@@ -57,7 +82,7 @@ def power_method_single(A, x0=None, tol=1e-9, max_iter=100):
     raise ValueError(f"Phương pháp không hội tụ sau {max_iter} lần lặp.")
 
 
-def power_method_deflation(A, num_values=None, x0=None, tol=1e-6, max_iter=100):
+def power_method_deflation(A, num_values=None, x0=None, tol=1e-6, max_iter=100, norm_type="2"):
     """
     Tìm nhiều giá trị riêng bằng phương pháp Lũy thừa kết hợp Xuống thang (Hotelling's deflation).
     """
@@ -76,7 +101,7 @@ def power_method_deflation(A, num_values=None, x0=None, tol=1e-6, max_iter=100):
         initial_vector = x0 if s == 0 else None
         
         try:
-            result = power_method_single(A_current, x0=initial_vector, tol=tol, max_iter=max_iter)
+            result = power_method_single(A_current, x0=initial_vector, tol=tol, max_iter=max_iter, norm_type=norm_type)
         except ValueError as e:
             # Dừng nếu ma trận con không hội tụ
             break 
@@ -112,5 +137,6 @@ def power_method_deflation(A, num_values=None, x0=None, tol=1e-6, max_iter=100):
     return {
         "status": "success",
         "eigen_pairs": eigen_pairs,
-        "steps": all_steps
+        "steps": all_steps,
+        "norm_type": norm_type
     }

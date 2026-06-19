@@ -87,7 +87,8 @@ async function handleEigenCalculation(method) {
                 matrix_a: matrixA, 
                 tolerance: document.getElementById('power-single-tolerance').value, 
                 max_iter: document.getElementById('power-single-max-iter').value, 
-                x0: document.getElementById('power-x0-input').value 
+                x0: document.getElementById('power-x0-input').value,
+                norm_type: document.getElementById('power-single-norm-type').value
             };
         } else if (method === 'power-deflation') {
             const matrixA = document.getElementById('matrix-a-input-power-deflation').value;
@@ -99,7 +100,8 @@ async function handleEigenCalculation(method) {
                 num_values: document.getElementById('power-deflation-num-eigen').value, 
                 tolerance: document.getElementById('power-deflation-tolerance').value, 
                 max_iter: document.getElementById('power-deflation-max-iter').value, 
-                x0: document.getElementById('power-x0-input-deflation').value
+                x0: document.getElementById('power-x0-input-deflation').value,
+                norm_type: document.getElementById('power-deflation-norm-type').value
             };
         }
 

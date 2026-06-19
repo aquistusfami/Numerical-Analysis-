@@ -620,8 +620,9 @@ def format_power_method_result(result, A):
         return [[c] for c in v.flatten().tolist()]
 
     eigen_pairs = []
+    norm_name = "Chuẩn vô cùng" if result.get('norm_type') in ["infinity", "inf"] else "Chuẩn 2"
     if 'eigen_pairs' in result: # Deflation case
-        method = f"Power Method & Deflation ({len(result['eigen_pairs'])} GTR)"
+        method = f"Power Method & Deflation ({len(result['eigen_pairs'])} GTR, {norm_name})"
         for pair in result['eigen_pairs']:
             lambda_val = pair['eigenvalue']
             v = pair['eigenvector']
@@ -634,7 +635,7 @@ def format_power_method_result(result, A):
                 'lambda_v_check': format_vector_for_json(lambda_v)
             })
     else: # Single case
-        method = "Power Method (GTR Trội)"
+        method = f"Power Method (GTR Trội, {norm_name})"
         lambda_val = result['eigenvalue']
         v = result['eigenvector']
         Av = A @ v

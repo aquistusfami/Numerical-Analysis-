@@ -538,11 +538,12 @@ def power_single_route():
         A = parse_matrix_from_string(data.get('matrix_a'))
         tol = float(data.get('tolerance', 1e-9))
         max_iter = int(data.get('max_iter', 100))
+        norm_type = data.get('norm_type', '2')
         
         x0_str = data.get('x0')
         x0 = parse_matrix_from_string(x0_str) if x0_str and x0_str.strip() else None
 
-        result = power_method_single(A, x0=x0, tol=tol, max_iter=max_iter)
+        result = power_method_single(A, x0=x0, tol=tol, max_iter=max_iter, norm_type=norm_type)
         
         formatted_result = format_power_method_result(result, A)
         return jsonify(formatted_result), 200
@@ -563,11 +564,12 @@ def power_deflation_route():
         
         tol = float(data.get('tolerance', 1e-6))
         max_iter = int(data.get('max_iter', 100))
+        norm_type = data.get('norm_type', '2')
         
         x0_str = data.get('x0')
         x0 = parse_matrix_from_string(x0_str) if x0_str and x0_str.strip() else None
 
-        result = power_method_deflation(A, num_values=num_values, x0=x0, tol=tol, max_iter=max_iter)
+        result = power_method_deflation(A, num_values=num_values, x0=x0, tol=tol, max_iter=max_iter, norm_type=norm_type)
         
         formatted_result = format_power_method_result(result, A)
         return jsonify(formatted_result), 200

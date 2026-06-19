@@ -646,7 +646,7 @@ export function renderEigenSolution(container, data) {
                     </div>
                 </details>`;
             });
-        } else if (data.method.includes("Power Method (GTR Trội)")) { // Xử lý riêng cho GTR Trội
+        } else if (data.method.includes("Power Method") && !data.method.includes("Deflation")) { // Xử lý riêng cho GTR Trội
             html += `<div class="mb-6 p-4 bg-gray-50 rounded-lg shadow-sm border">
                 <h4 class="text-lg font-semibold text-blue-700 mb-3">Bảng quá trình lặp</h4>
                 <div class="overflow-x-auto mt-2"><table class="w-full text-sm">
@@ -656,7 +656,7 @@ export function renderEigenSolution(container, data) {
                 html += `<tr class="border-b"><td class="p-2">${detail.k}</td><td class="p-2 font-mono">${formatMatrix(detail.x_k)}</td><td class="p-2 font-mono">${formatMatrix(detail.Ax_k)}</td><td class="p-2 font-mono">${detail.lambda_k.toFixed(6)}</td></tr>`;
             });
             html += `</tbody></table></div></div>`;
-        } else if (data.method.includes("Power Method & Deflation")) { // Xử lý cho Xuống thang
+        } else if (data.method.includes("Power Method") && data.method.includes("Deflation")) { // Xử lý cho Xuống thang
             data.steps.forEach(step => {
                 html += `<div class="mb-6 p-4 bg-gray-50 rounded-lg shadow-sm border">
                     <h4 class="text-lg font-semibold text-blue-700 mb-3">${step.desc}</h4>
